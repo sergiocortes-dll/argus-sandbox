@@ -1,11 +1,18 @@
 """Unit tests for calc.add."""
 
+import doctest
 import unittest
 
+import calc
 from calc import add
 
 
 class TestAdd(unittest.TestCase):
+    def test_docstring_examples(self):
+        results = doctest.testmod(calc)
+        self.assertGreater(results.attempted, 0)
+        self.assertEqual(results.failed, 0)
+
     def test_positive_numbers(self):
         self.assertEqual(add(2, 3), 5)
 
