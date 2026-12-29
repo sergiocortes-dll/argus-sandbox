@@ -1,2 +1,6 @@
 - reply loop check 
 - reply loop check 
+- reply loop check Review comments on https://github.com/sergiocortes-dll/argus-sandbox/pull/2:
+- sergiocortes-dll: Looks good overall. One change before merging.
+- sergiocortes-dll (calc.py): Expand this docstring with an example, e.g. `>>> add(2, 3)` returning `5`, and run it as a doctest from test_calc.py.
+- sergiocortes-dll (NOTES.md:1): Capitalize the first word of this note.
