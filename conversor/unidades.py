@@ -1,6 +1,7 @@
 """Tablas de unidades y lógica de conversión."""
 
 import math
+from fractions import Fraction
 
 TEMPERATURA = "Temperatura"
 LONGITUD = "Longitud"
@@ -25,22 +26,23 @@ UNIDADES = {
 }
 
 # Factor para pasar a la unidad base del grupo: metros para longitud, gramos para peso.
+# Fraction construida desde texto decimal: la aritmética con estos factores es exacta.
 FACTORES = {
-    "mm": 0.001,
-    "cm": 0.01,
-    "m": 1.0,
-    "km": 1000.0,
-    "in": 0.0254,
-    "ft": 0.3048,
-    "mi": 1609.344,
-    "g": 1.0,
-    "kg": 1000.0,
-    "lb": 453.59237,
-    "oz": 28.349523125,
+    "mm": Fraction("0.001"),
+    "cm": Fraction("0.01"),
+    "m": Fraction(1),
+    "km": Fraction(1000),
+    "in": Fraction("0.0254"),
+    "ft": Fraction("0.3048"),
+    "mi": Fraction("1609.344"),
+    "g": Fraction(1),
+    "kg": Fraction(1000),
+    "lb": Fraction("453.59237"),
+    "oz": Fraction("28.349523125"),
 }
 
 # Cero absoluto de cada escala de temperatura, expresado en esa misma escala.
-CERO_ABSOLUTO = {"c": -273.15, "k": 0.0, "f": -459.67}
+CERO_ABSOLUTO = {"c": Fraction("-273.15"), "k": Fraction(0), "f": Fraction("-459.67")}
 
 MENSAJE_NEGATIVO = {
     LONGITUD: "la longitud no puede ser negativa.",
@@ -52,12 +54,22 @@ class ErrorConversion(ValueError):
     """Error de conversión. Su mensaje está en español y se muestra al usuario."""
 
 
+def _exacto(valor):
+    """Devuelve el número que el usuario escribió, como fracción exacta.
+
+    ``repr`` da el decimal más corto que identifica al float, así que para un
+    valor leído de texto recupera ese texto. Un float calculado por el llamador
+    se convierte según su ``repr``.
+    """
+    return Fraction(repr(valor))
+
+
 def _comprobar_cero_absoluto(valor, unidad):
     limite = CERO_ABSOLUTO[unidad]
-    if valor < limite:
+    if _exacto(valor) < limite:
         raise ErrorConversion(
             "la temperatura no puede estar por debajo del cero absoluto "
-            f"({limite:g} {unidad.upper()})."
+            f"({float(limite):g} {unidad.upper()})."
         )
 
 
@@ -65,25 +77,31 @@ def _convertir_temperatura(valor, origen, destino):
     _comprobar_cero_absoluto(valor, origen)
     if origen == destino:
         return valor
-    # Redondeo a 9 decimales: quita el ruido de punto flotante de las sumas
-    # de 273.15 y 32 (por ejemplo, -459.67 F -> K daría -5.7e-14).
-    return round(_desde_celsius(_a_celsius(valor, origen), destino), 9)
+    return _desde_celsius(_a_celsius(_exacto(valor), origen), destino)
 
 
 def _a_celsius(valor, origen):
     if origen == "c":
         return valor
     if origen == "k":
-        return valor - 273.15
-    return (valor - 32) * 5 / 9
+        return valor - Fraction("273.15")
+    return (valor - 32) * Fraction(5, 9)
 
 
 def _desde_celsius(celsius, destino):
     if destino == "c":
-        return celsius
+        return _a_float(celsius)
     if destino == "k":
-        return celsius + 273.15
-    return celsius * 9 / 5 + 32
+        return _a_float(celsius + Fraction("273.15"))
+    return _a_float(celsius * Fraction(9, 5) + 32)
+
+
+def _a_float(fraccion):
+    """Redondea una vez al float más cercano. Si no cabe, devuelve infinito."""
+    try:
+        return float(fraccion)
+    except OverflowError:
+        return math.inf
 
 
 def convertir(valor, origen, destino):
@@ -93,6 +111,9 @@ def convertir(valor, origen, destino):
     si una unidad no existe, si las unidades son de grupos distintos, si el
     valor no es finito, si una magnitud es negativa o si la temperatura está
     bajo el cero absoluto.
+
+    La aritmética es racional sobre el decimal de ``valor`` (ver ``_exacto``),
+    así que el resultado se redondea una sola vez al float más cercano.
     """
     o = origen.lower()
     d = destino.lower()
@@ -119,7 +140,7 @@ def convertir(valor, origen, destino):
     else:
         if valor < 0:
             raise ErrorConversion(MENSAJE_NEGATIVO[grupo])
-        resultado = valor * FACTORES[o] / FACTORES[d]
+        resultado = _a_float(_exacto(valor) * FACTORES[o] / FACTORES[d])
 
     if not math.isfinite(resultado):
         raise ErrorConversion("el resultado es demasiado grande para mostrarlo.")

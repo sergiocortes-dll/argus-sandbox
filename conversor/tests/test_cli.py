@@ -113,6 +113,21 @@ class MainTest(unittest.TestCase):
         self.assertEqual(codigo, 0)
         self.assertEqual(salida, "9007199254740992 m = 9007199254740992 m (aproximado)\n")
 
+    def test_mm_a_cm_sin_ruido_de_punto_flotante(self):
+        codigo, salida, _ = ejecutar("290", "mm", "cm")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "290 mm = 29 cm\n")
+
+    def test_cm_a_pulgadas_exacto(self):
+        codigo, salida, _ = ejecutar("2.54", "cm", "in")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "2.54 cm = 1 in\n")
+
+    def test_kg_a_libras_diez_cifras(self):
+        codigo, salida, _ = ejecutar("1", "kg", "lb")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "1 kg = 2.204622622 lb\n")
+
     def test_unidades_sin_distinguir_mayusculas(self):
         codigo, salida, _ = ejecutar("1", "KM", "Km")
         self.assertEqual(codigo, 0)

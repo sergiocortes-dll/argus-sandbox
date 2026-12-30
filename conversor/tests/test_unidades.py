@@ -79,6 +79,13 @@ class ConvertirTest(unittest.TestCase):
         with self.assertRaises(ErrorConversion):
             convertir(1e308, "km", "mm")
 
+    def test_resultados_exactos_sin_ruido_de_punto_flotante(self):
+        self.assertEqual(convertir(290, "mm", "cm"), 29.0)
+        self.assertEqual(convertir(1000, "m", "km"), 1.0)
+        self.assertEqual(convertir(2.54, "cm", "in"), 1.0)
+        self.assertEqual(convertir(100, "c", "f"), 212.0)
+        self.assertEqual(convertir(-459.67, "f", "k"), 0.0)
+
     def test_mensajes_en_espanol(self):
         with self.assertRaisesRegex(ErrorConversion, "cero absoluto"):
             convertir(-300, "c", "k")
