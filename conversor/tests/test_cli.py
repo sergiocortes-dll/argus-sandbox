@@ -51,6 +51,20 @@ class FormatearTest(unittest.TestCase):
         self.assertEqual(formatear(-40.0), "-40")
         self.assertEqual(formatear(212.0), "212")
 
+    def test_parte_entera_grande_no_se_pierde(self):
+        self.assertEqual(formatear(123456789012), "123456789012")
+
+    def test_once_a_quince_cifras_conservan_decimales(self):
+        self.assertEqual(formatear(12345678901.234), "12345678901.234")
+
+    def test_acarreo_no_cambia_la_parte_entera(self):
+        self.assertEqual(formatear(9.99999999999), "9.999999999")
+        self.assertEqual(formatear(1234567890.99999), "1234567890")
+        self.assertEqual(formatear(12345678901.99999), "12345678901.9999")
+
+    def test_mas_de_quince_cifras_se_escriben_con_repr(self):
+        self.assertEqual(formatear(float(123456789012345678)), "123456789012345680")
+
 
 class MainTest(unittest.TestCase):
     def test_conversion_correcta(self):
@@ -68,6 +82,36 @@ class MainTest(unittest.TestCase):
         codigo, salida, _ = ejecutar("1e3", "g", "kg")
         self.assertEqual(codigo, 0)
         self.assertEqual(salida, "1e3 g = 1 kg\n")
+
+    def test_parte_entera_grande_conserva_sus_digitos(self):
+        codigo, salida, _ = ejecutar("123456789012", "mm", "mm")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "123456789012 mm = 123456789012 mm\n")
+
+    def test_decimales_de_resultado_grande(self):
+        codigo, salida, _ = ejecutar("12345678901234", "g", "kg")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "12345678901234 g = 12345678901.234 kg\n")
+
+    def test_resultado_pequeno_no_cambia(self):
+        codigo, salida, _ = ejecutar("1", "mm", "mi")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "1 mm = 0.0000006213711922 mi\n")
+
+    def test_resultado_inexacto_se_marca_como_aproximado(self):
+        codigo, salida, _ = ejecutar("1e23", "m", "m")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "1e23 m = 100000000000000000000000 m (aproximado)\n")
+
+    def test_resultado_en_el_limite_exacto_no_se_marca(self):
+        codigo, salida, _ = ejecutar("9007199254740991", "m", "m")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "9007199254740991 m = 9007199254740991 m\n")
+
+    def test_resultado_desde_el_limite_exacto_se_marca(self):
+        codigo, salida, _ = ejecutar("9007199254740992", "m", "m")
+        self.assertEqual(codigo, 0)
+        self.assertEqual(salida, "9007199254740992 m = 9007199254740992 m (aproximado)\n")
 
     def test_unidades_sin_distinguir_mayusculas(self):
         codigo, salida, _ = ejecutar("1", "KM", "Km")
@@ -155,6 +199,16 @@ class SubprocesoTest(unittest.TestCase):
         self.assertEqual(resultado.returncode, 0)
         self.assertEqual(resultado.stdout, "100 km = 62.13711922 mi\n")
         self.assertNotIn("Traceback", resultado.stderr)
+
+    def test_parte_entera_grande_desde_la_raiz(self):
+        resultado = ejecutar_proceso("123456789012", "mm", "mm")
+        self.assertEqual(resultado.returncode, 0)
+        self.assertEqual(resultado.stdout, "123456789012 mm = 123456789012 mm\n")
+
+    def test_decimales_de_resultado_grande_desde_la_raiz(self):
+        resultado = ejecutar_proceso("12345678901234", "g", "kg")
+        self.assertEqual(resultado.returncode, 0)
+        self.assertEqual(resultado.stdout, "12345678901234 g = 12345678901.234 kg\n")
 
     def test_negativo_desde_la_raiz(self):
         resultado = ejecutar_proceso("-40", "c", "f")
