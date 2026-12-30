@@ -1,0 +1,9 @@
+# Notas guardadas localmente
+notas.json
+
+# Archivos temporales de escritura atómica
+*.tmp
+
+# Cachés de Python
+__pycache__/
+*.pyc
