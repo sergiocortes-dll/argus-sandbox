@@ -170,6 +170,120 @@ class MainTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 2)
         self.assertIn("expression", err.getvalue())
 
+    def test_times_prints_every_roll_in_order(self):
+        out = io.StringIO()
+        err = io.StringIO()
+        code = dice.main(
+            ["--times", "2", "2d6+3"],
+            rng=ScriptedRandom([4, 6, 1, 2]),
+            stdout=out,
+            stderr=err,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out.getvalue().splitlines(),
+            [
+                "2d6+3", "die 1: 4", "die 2: 6", "total: 13",
+                "2d6+3", "die 1: 1", "die 2: 2", "total: 6",
+            ],
+        )
+        self.assertEqual(err.getvalue(), "")
+
+    def test_times_one_matches_no_flag(self):
+        plain_out = io.StringIO()
+        dice.main(["2d6+3"], rng=ScriptedRandom([4, 6]), stdout=plain_out)
+        times_out = io.StringIO()
+        code = dice.main(
+            ["--times", "1", "2d6+3"], rng=ScriptedRandom([4, 6]), stdout=times_out
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(times_out.getvalue(), plain_out.getvalue())
+
+    def test_times_accepts_flag_after_expression(self):
+        out = io.StringIO()
+        code = dice.main(
+            ["d6", "--times", "2"], rng=ScriptedRandom([3, 5]), stdout=out
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            out.getvalue().splitlines(),
+            ["d6", "die 1: 3", "total: 3", "d6", "die 1: 5", "total: 5"],
+        )
+
+    def test_times_accepts_upper_bound_of_twenty(self):
+        out = io.StringIO()
+        err = io.StringIO()
+        code = dice.main(
+            ["--times", "20", "d6"],
+            rng=ScriptedRandom([1] * 20),
+            stdout=out,
+            stderr=err,
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out.getvalue().splitlines()), 60)
+        self.assertEqual(err.getvalue(), "")
+
+    def test_times_rejects_out_of_range_before_rolling(self):
+        for value in ["0", "21"]:
+            with self.subTest(times=value):
+                out = io.StringIO()
+                err = io.StringIO()
+                # Empty script: any roll would raise IndexError, so this also
+                # proves the range check runs before rolling.
+                code = dice.main(
+                    ["--times", value, "2d6+3"],
+                    rng=ScriptedRandom([]),
+                    stdout=out,
+                    stderr=err,
+                )
+                self.assertEqual(code, 2)
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn(
+                    f"error: --times must be between 1 and 20, got {value}",
+                    err.getvalue(),
+                )
+
+    def test_times_rejects_negative_value(self):
+        out = io.StringIO()
+        err = io.StringIO()
+        code = dice.main(
+            ["--times", "-1", "d6"], rng=ScriptedRandom([]), stdout=out, stderr=err
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("got -1", err.getvalue())
+
+    def test_times_rejects_non_integer(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            with self.assertRaises(SystemExit) as ctx:
+                dice.main(
+                    ["--times", "abc", "d6"], rng=ScriptedRandom([]), stdout=io.StringIO()
+                )
+        self.assertEqual(ctx.exception.code, 2)
+        self.assertIn("--times", err.getvalue())
+
+    def test_invalid_expression_with_times_prints_nothing(self):
+        out = io.StringIO()
+        err = io.StringIO()
+        code = dice.main(
+            ["--times", "3", "2x6"], rng=ScriptedRandom([]), stdout=out, stderr=err
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(out.getvalue(), "")
+        self.assertIn("error: invalid expression", err.getvalue())
+
+    def test_default_random_source_with_times_prints_three_blocks(self):
+        out = io.StringIO()
+        err = io.StringIO()
+        code = dice.main(["--times", "3", "2d6"], stdout=out, stderr=err)
+        self.assertEqual(code, 0)
+        lines = out.getvalue().splitlines()
+        # Each 2d6 block is 4 lines: expression, die 1, die 2, total.
+        self.assertEqual(len(lines), 12)
+        self.assertEqual([lines[0], lines[4], lines[8]], ["2d6"] * 3)
+        self.assertEqual(err.getvalue(), "")
+
 
 if __name__ == "__main__":
     unittest.main()

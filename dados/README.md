@@ -19,6 +19,29 @@ die 2: 6
 total: 13
 ```
 
+To roll the same expression several times, use `--times N`:
+
+```
+python dados/dice.py --times 2 2d6+3
+```
+
+Example output (each roll is a block in the same format as above):
+
+```
+2d6+3
+die 1: 4
+die 2: 6
+total: 13
+2d6+3
+die 1: 1
+die 2: 2
+total: 6
+```
+
+## Options
+
+- `--times N`: roll the expression N times and print every roll, one after the other. N must be from 1 to 20. The default is 1. The flag may appear before or after the expression.
+
 ## Expression format
 
 - `NdS`: roll N dice with S sides, for example `2d6`.
@@ -37,7 +60,7 @@ Limits:
 | Code | Meaning |
 |------|---------|
 | 0    | Rolled successfully. |
-| 2    | Invalid expression or out-of-range value. The message goes to stderr. |
+| 2    | Invalid expression, out-of-range value, or `--times` outside 1 to 20. The message goes to stderr. |
 | 2    | No expression given (argparse usage error). |
 
 ## Running the tests

@@ -15,6 +15,8 @@ from typing import List, Optional, Sequence, TextIO
 MAX_DICE = 100
 MIN_SIDES = 2
 MAX_SIDES = 1000
+MIN_TIMES = 1
+MAX_TIMES = 20
 
 # [count]d<sides>[+|-modifier], for example d20, 2d6, 2D6+3, 4d8-1.
 # The count defaults to 1 when omitted. Ranges are checked after matching.
@@ -90,7 +92,7 @@ def main(
     stdout: Optional[TextIO] = None,
     stderr: Optional[TextIO] = None,
 ) -> int:
-    """Run the command. Returns 0 on success and 2 on an invalid expression.
+    """Run the command. Returns 0 on success and 2 on an invalid expression or --times.
 
     argparse also exits with status 2 when the expression argument is missing.
     `rng`, `stdout` and `stderr` default to the random generator and standard streams.
@@ -103,7 +105,21 @@ def main(
         description="Roll dice from an expression such as 2d6+3 (NdS or NdS+K).",
     )
     parser.add_argument("expression", help="dice expression, for example 2d6+3")
+    parser.add_argument(
+        "--times",
+        type=int,
+        default=1,
+        metavar="N",
+        help=f"roll the expression N times, from {MIN_TIMES} to {MAX_TIMES} (default 1)",
+    )
     args = parser.parse_args(argv)
+
+    if not MIN_TIMES <= args.times <= MAX_TIMES:
+        print(
+            f"error: --times must be between {MIN_TIMES} and {MAX_TIMES}, got {args.times}",
+            file=err,
+        )
+        return 2
 
     try:
         expression = parse_expression(args.expression)
@@ -111,9 +127,10 @@ def main(
         print(f"error: {exc}", file=err)
         return 2
 
-    result = roll(expression, rng)
-    for line in format_result(args.expression, result):
-        print(line, file=out)
+    for _ in range(args.times):
+        result = roll(expression, rng)
+        for line in format_result(args.expression, result):
+            print(line, file=out)
     return 0
 
 
