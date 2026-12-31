@@ -1,0 +1,6 @@
+open /
+fill Total = 100
+fill Propina (%) = 10
+fill Personas = 2
+click Calcular
+expect-at css:output = 55
