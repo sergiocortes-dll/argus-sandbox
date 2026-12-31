@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><title>Dividir la cuenta</title><link rel="icon" href="data:,">
+<style>body{font:18px system-ui;max-width:420px;margin:40px auto}label{display:block;margin:12px 0}input{font:inherit;width:100%;padding:8px;box-sizing:border-box}button{font:inherit;padding:10px 20px}output{font-weight:bold}</style>
+<h1>Dividir la cuenta</h1>
+<form>
+<label>Total <input name="total" type="number" required></label>
+<label>Propina (%) <input name="propina" type="number" value="0" required></label>
+<label>Personas <input name="personas" type="number" value="2" required></label>
+<button>Calcular</button>
+</form>
+<p>Cada persona paga: <output></output></p>
+<script>
+document.querySelector("form").onsubmit = async (evento) => {
+  evento.preventDefault();
+  const respuesta = await fetch("/api/reparto?" + new URLSearchParams(new FormData(evento.target)));
+  const datos = await respuesta.json();
+  document.querySelector("output").textContent = datos.error || datos.valor;
+};
+</script>
+</html>
