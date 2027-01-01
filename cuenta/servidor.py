@@ -16,7 +16,7 @@ class Pagina(BaseHTTPRequestHandler):
         elif url.path == "/api/reparto":
             datos = {k: v[0] for k, v in parse_qs(url.query).items()}
             try:
-                valor = por_persona(float(datos["total"]), int(datos["propina"]), int(datos["personas"]))
+                valor = por_persona(float(datos["total"]), float(datos["propina"]), int(datos["personas"]))
                 self.responder(200, "application/json", json.dumps({"valor": valor}).encode())
             except (KeyError, ValueError) as error:
                 self.responder(200, "application/json", json.dumps({"error": str(error)}).encode())
